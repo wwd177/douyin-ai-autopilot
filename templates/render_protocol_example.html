@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Douyin Autopilot 确定性逐帧渲染模板</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #070914;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <script>
+    (async function () {
+      const qs = new URLSearchParams(window.location.search);
+      const startFrame = parseInt(qs.get("startFrame") || "0", 10);
+      const endFrame = parseInt(qs.get("endFrame") || "60", 10);
+      const totalFrames = parseInt(qs.get("totalFrames") || String(endFrame), 10);
+      const fps = parseInt(qs.get("fps") || "30", 10);
+      const width = parseInt(qs.get("width") || "1080", 10);
+      const height = parseInt(qs.get("height") || "1920", 10);
+      const skipAudio = qs.get("skipAudio") === "1";
+
+      const canvas = document.getElementById("stage");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+
+      // 将 AudioBuffer 编码为标准 16-bit PCM WAV 二进制流
+      function audioBufferToWav(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const length = buffer.length;
+        const blockAlign = numCh * 2;
+        const dataSize = length * blockAlign;
+        const arrayBuf = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(arrayBuf);
+
+        function writeStr(offset, s) {
+          for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const sample = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return arrayBuf;
+      }
+
+      // 合成立体声氛围垫音（约 -14 dB），确保满足抖音非静音门禁
+      async function renderAndUploadAudio(durationSec) {
+        const sampleRate = 44100;
+        const frameCount = Math.max(1, Math.ceil(durationSec * sampleRate));
+        const offline = new OfflineAudioContext(2, frameCount, sampleRate);
+
+        const master = offline.createGain();
+        master.gain.setValueAtTime(0.001, 0);
+        master.gain.linearRampToValueAtTime(0.32, Math.min(0.25, durationSec * 0.2));
+        master.gain.setValueAtTime(0.32, Math.max(0.25, durationSec - 0.35));
+        master.gain.linearRampToValueAtTime(0.001, durationSec);
+        master.connect(offline.destination);
+
+        // 柔和的 Cmaj9 合成器铺底和弦
+        const freqs = [261.63, 329.63, 392.0, 493.88, 587.33];
+        freqs.forEach((f, idx) => {
+          const osc = offline.createOscillator();
+          const gain = offline.createGain();
+          osc.type = idx % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, 0);
+          gain.gain.setValueAtTime(0.16 / freqs.length * 2.2, 0);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(0);
+          osc.stop(durationSec);
+        });
+
+        const rendered = await offline.startRendering();
+        const wavBytes = audioBufferToWav(rendered);
+        const resp = await fetch("/api/audio", {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: wavBytes
+        });
+        if (!resp.ok) throw new Error("上传音频失败: HTTP " + resp.status);
+      }
+
+      // 确定性伪随机函数，保证重跑画面完全一致
+      function hash(n) {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+      }
+
+      // 绘制单帧画面（严格由 frameIdx 决定，零时钟漂移）
+      function drawFrame(frameIdx) {
+        const t = frameIdx / fps;
+        const progress = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0;
+
+        // 霓虹夜空背景渐变
+        const bg = ctx.createLinearGradient(0, 0, 0, height);
+        bg.addColorStop(0, "#0b1026");
+        bg.addColorStop(0.55, "#191c46");
+        bg.addColorStop(1, "#2a193d");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+
+        // 光晕月亮 / 赛博圆环
+        const cx = width * 0.5;
+        const cy = height * 0.36;
+        const baseR = Math.min(width, height) * 0.24;
+        const glow = ctx.createRadialGradient(cx, cy, baseR * 0.2, cx, cy, baseR * 1.9);
+        glow.addColorStop(0, "rgba(116, 235, 213, 0.72)");
+        glow.addColorStop(0.45, "rgba(159, 172, 230, 0.32)");
+        glow.addColorStop(1, "rgba(25, 28, 70, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 旋转光环轨道
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.7);
+        ctx.strokeStyle = "rgba(125, 249, 255, 0.85)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, baseR * (0.95 + 0.05 * Math.sin(t * 3.0)), 0, Math.PI * 1.45);
+        ctx.stroke();
+        ctx.restore();
+
+        // 飘浮星光与雨丝
+        for (let i = 0; i < 60; i++) {
+          const sx = hash(i * 3 + 1) * width;
+          const sy = ((hash(i * 3 + 2) * height) + t * (160 + hash(i) * 180)) % height;
+          const alpha = 0.35 + 0.55 * Math.sin(t * 4 + i);
+          ctx.fillStyle = `rgba(210, 245, 255, ${alpha.toFixed(2)})`;
+          ctx.fillRect(sx, sy, 4, 24);
+        }
+
+        // 居中音乐频谱律动条
+        const barCount = 24;
+        const barAreaW = width * 0.68;
+        const barStep = barAreaW / barCount;
+        const barBaseY = height * 0.66;
+        for (let b = 0; b < barCount; b++) {
+          const wave = Math.abs(Math.sin(t * 5.2 + b * 0.45)) * 0.75 + 0.25;
+          const bh = wave * (height * 0.09);
+          const bx = (width - barAreaW) * 0.5 + b * barStep;
+          ctx.fillStyle = b % 2 === 0 ? "#74ebd5" : "#f78ca0";
+          ctx.fillRect(bx, barBaseY - bh, barStep * 0.62, bh);
+        }
+
+        // 画面主标题与电影感内心独白字幕（补齐平台文本抓手）
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `700 ${Math.round(Math.min(width, height) * 0.055)}px "Microsoft YaHei", sans-serif`;
+        ctx.fillText("霓虹便利店 · 404号雨夜", cx, height * 0.76);
+
+        ctx.fillStyle = "rgba(232, 244, 255, 0.92)";
+        ctx.font = `400 ${Math.round(Math.min(width, height) * 0.036)}px "Microsoft YaHei", sans-serif`;
+        const line = progress < 0.5
+          ? "零点后的霓虹雨，总替沉默的人亮着灯"
+          : "每一帧代码，都是一封写给夜晚的情书";
+        ctx.fillText(line, cx, height * 0.82);
+
+        // 底部平滑进度条
+        ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.fillRect(width * 0.16, height * 0.88, width * 0.68, 6);
+        ctx.fillStyle = "#74ebd5";
+        ctx.fillRect(width * 0.16, height * 0.88, width * 0.68 * progress, 6);
+      }
+
+      try {
+        if (!skipAudio) {
+          await renderAndUploadAudio(totalFrames / fps);
+        }
+
+        for (let i = startFrame; i < endFrame; i++) {
+          drawFrame(i);
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.94));
+          const idxStr = String(i).padStart(5, "0");
+          const resp = await fetch("/api/frame?idx=" + idxStr, {
+            method: "POST",
+            headers: { "Content-Type": "image/jpeg" },
+            body: blob
+          });
+          if (!resp.ok) throw new Error("上传帧 #" + idxStr + " 失败: HTTP " + resp.status);
+        }
+
+        await fetch("/api/batch_done", { method: "POST" });
+      } catch (err) {
+        await fetch("/api/error?msg=" + encodeURIComponent(String(err && err.message ? err.message : err)), {
+          method: "POST"
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

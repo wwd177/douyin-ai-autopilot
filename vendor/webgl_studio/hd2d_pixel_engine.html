@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Douyin Autopilot Studio v9.0 — HD-2D Pixel Story Theater (16:9 / 9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #060a18;
+    }
+    #webgl-canvas {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+    }
+    #composite-canvas {
+      display: block;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="webgl-canvas" width="1920" height="1080"></canvas>
+  <canvas id="composite-canvas" width="1920" height="1080"></canvas>
+  <script type="module" src="/vendor/hd2d_pixel_engine.js"></script>
+</body>
+</html>

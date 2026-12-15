@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "douyin-ai-autopilot workflow arguments v2.0",
+  "description": "抖音多智能体创作、智能多模配乐、花字双封面与可控审批发布管线参数规范（由 workflow.py normalize_args 校验）。",
+  "type": "object",
+  "properties": {
+    "resume_run_id": {
+      "type": "string",
+      "default": "",
+      "description": "桌面工作台已审片/已批准批次的 run_id。非空时跳过策划与渲染，100% 保留用户在桌面端锁定的标题、简介、话题、花字双封面、可见性与定时时间直接发布。"
+    },
+    "topic": {
+      "type": "string",
+      "default": "",
+      "description": "创作主题或灵感描述。未提供 video_path 且留空时，AI 将结合账号历史爆款基因自主选题。"
+    },
+    "video_path": {
+      "type": "string",
+      "default": "",
+      "description": "已有成片绝对路径。传入后自动跳过 Phase 2（作品生成），进入“已有作品接力配乐+发布”模式。"
+    },
+    "cover_path": {
+      "type": "string",
+      "default": "",
+      "description": "可选自定义封面源图路径；留空时自动从视频高光时刻抽帧并裁切 4:3 横封面与 3:4 竖封面。"
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "enum": ["9:16", "16:9"],
+      "default": "9:16",
+      "description": "从零创作时的目标画幅比例（9:16 为 1080x1920，16:9 为 1920x1080）。"
+    },
+    "duration_sec": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 300,
+      "default": 20,
+      "description": "从零创作时的目标视频时长（秒）。"
+    },
+    "music_mode": {
+      "type": "string",
+      "enum": ["auto", "builtin", "jianying_draft", "jianying", "keep_original"],
+      "default": "auto",
+      "description": "auto（极速智能：有音直发、无声且未指定商业热歌时默认 0.5s 免版权混音零打扰）；builtin（内置 4 首立体声曲库）；jianying_draft（0.1s 直写剪映多轨草稿）；jianying（剪映专业版商业热歌导出）；keep_original（保留原声）。"
+    },
+    "bgm_preset": {
+      "type": "string",
+      "enum": ["", "cyber_neon", "healing_piano", "upbeat_tech", "epic_cinematic"],
+      "default": "",
+      "description": "内置免版权曲风 ID，用于 builtin 模式或 auto 模式无声兜底。"
+    },
+    "music_query": {
+      "type": "string",
+      "default": "",
+      "description": "指定剪映商业曲库/抖音底部音乐卡片检索词（如 'Always Online 林俊杰'）。"
+    },
+    "music_start_sec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "剪映对轨裁切原曲的起始秒数。"
+    },
+    "cover_style": {
+      "type": "string",
+      "enum": ["none", "cyber", "gold", "cinema", "warm"],
+      "default": "none",
+      "description": "爆款双封面花字压印模板（none=纯享原画，cyber=霓虹青粉，gold=黑金爆款，cinema=电影独白，warm=治愈贴纸）。"
+    },
+    "cover_title": {
+      "type": "string",
+      "default": "",
+      "description": "封面花字主标题；开启花字且留空时自动沿用作品标题。"
+    },
+    "cover_subtitle": {
+      "type": "string",
+      "default": "",
+      "description": "封面花字顶部胶囊副标题（可选）。"
+    },
+    "account_nickname": {
+      "type": "string",
+      "default": "MyCreator",
+      "description": "目标发布抖音创作者昵称；登录态不匹配时强制 BLOCKED 防误发。"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["public", "private", "friends"],
+      "default": "public",
+      "description": "作品可见范围，默认 public（公开直发）；测试时可设为 private（仅自己可见）。"
+    },
+    "schedule_at": {
+      "type": "string",
+      "default": "",
+      "description": "可选定时发布时间（YYYY-MM-DD HH:MM，须晚于当前 2 小时~14 天）；留空表示立即发布。"
+    },
+    "stop_at": {
+      "type": "string",
+      "enum": ["full", "package"],
+      "default": "full",
+      "description": "借鉴 MoneyPrinterTurbo 的分步停止参数：full 跑完全程；package 打包完成即停在待审状态。"
+    },
+    "require_approval": {
+      "type": "boolean",
+      "default": false,
+      "description": "设为 true 时，制作并生成花字双封面后停在 PENDING_APPROVAL，待用户在桌面工作台审片微调点击批准后再用 resume_run_id 续发。"
+    },
+    "dry_run": {
+      "type": "boolean",
+      "default": false,
+      "description": "演练开关：设为 true 时跑完策划、音画门禁、压制、双封面与沙箱暂存演练，不触碰线上抖音发布页。"
+    }
+  },
+  "additionalProperties": false
+}

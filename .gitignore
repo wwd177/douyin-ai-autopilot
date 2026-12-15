@@ -1,0 +1,37 @@
+# 本地个人环境变量与凭据（严禁提交）
+.env
+.env.local
+*.secret
+
+# 本地编译产物与虚拟环境
+.venv/
+venv/
+DouyinAutopilotInspector.exe
+
+# 临时运行产物与测试缓存
+runs/
+tests/.tmp/
+tests/.tmp_*/
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+render_tmp*/
+
+# 桌面程序运行时状态与独立浏览器应用配置
+desktop_app/.app_profile/
+desktop_app/.server.json
+desktop_app/.verify_server.json
+
+# 创作者登录会话、本地 BGM 缓存、个人历史数据与临时工程（严禁入库）
+data/creator_profile/
+data/creator_profile.lock
+data/bgm_cache/
+data/audit_log.jsonl
+data/daily_mv_history.json
+data/works_metrics_history.json
+data/last_*.png
+projects/
+songs/song_*/
+.pytest_cache/
+vendor/webgl_studio/node_modules/

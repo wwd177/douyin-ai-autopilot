@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抖音 AI 自动创作与发布工作台 · Douyin Autopilot Studio v5.0</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部应用状态栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">♪</div>
+        <div>
+          <h1 class="brand-title">抖音 AI 创作者工作台 <span class="ver-tag">Studio v5.0 · 电影级多引擎</span></h1>
+          <div class="brand-sub">3D 克拉尼粒子 / 赛博鱼眼 / 黑胶丁达尔三引擎 · 热歌鼓点卡拍 · 全维质检接触表 · 零弹窗直发 · 23 热重载 MCP</div>
+        </div>
+      </div>
+
+      <div class="topbar-badges" id="headerHealthBadges">
+        <span class="pill pill-muted">环境检查中…</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="btnCreatorAuthLogin" title="弹出专属创作者扫码窗口绑定一次抖音账号，后续发布永久免上传确认弹窗">
+          🔐 绑定免弹窗直发
+        </button>
+        <button class="btn btn-secondary" id="btnRunUnattendedQueue" title="v4.0 批量扫描已批准队列，自动补原唱、全维质检并无人值守直发">
+          🤖 执行无人队列
+        </button>
+        <button class="btn btn-secondary" id="btnRunDoctor" title="v4.0 一键全栈健康体检并自动清理僵尸无头浏览器进程">
+          🩺 体检自愈
+        </button>
+        <button class="btn btn-primary" id="btnGenerateDemo" title="用本地渲染器生成 3 秒 1080p 有声样片并自动裁切双封面">
+          🎬 生成演练样片
+        </button>
+        <button class="btn btn-secondary" id="btnRefreshAll">🔄 刷新</button>
+        <button class="btn btn-secondary" id="btnOpenRoot" title="在资源管理器中打开工作流目录">📂 工作流目录</button>
+        <button class="btn btn-ghost" id="btnDesktopShortcut" title="刷新或创建 Windows 桌面快捷方式">📌 桌面快捷方式</button>
+      </div>
+    </header>
+
+    <!-- 四大功能模块标签导航 -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="runs" role="tab">
+        📦 审片精修与审批队列 <span class="tab-count" id="runsCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-tab="workbench" role="tab">
+        🧪 拖入导入 · 打包与 AI 派发台
+      </button>
+      <button class="nav-tab" data-tab="douyin" role="tab">
+        📊 抖音账号与已发作品
+      </button>
+      <button class="nav-tab" data-tab="system" role="tab">
+        🛠️ 环境自检与门禁测试
+      </button>
+    </nav>
+
+    <!-- 主内容视口 -->
+    <main class="main-viewport">
+      <!-- ==================== TAB 1: 审片精修与审批队列 ==================== -->
+      <section class="tab-panel active" id="tab-runs">
+        <div class="runs-layout">
+          <aside class="runs-sidebar">
+            <div class="sidebar-header">
+              <span>发布队列与批次</span>
+              <button class="btn-link" id="btnReloadRuns">重新扫描</button>
+            </div>
+            <div class="filter-bar" id="runsFilterBar">
+              <button class="filter-chip active" data-filter="all">全部</button>
+              <button class="filter-chip" data-filter="pending">待审</button>
+              <button class="filter-chip" data-filter="approved">已批准</button>
+              <button class="filter-chip" data-filter="needs_revision">需修改</button>
+              <button class="filter-chip" data-filter="published">已发</button>
+            </div>
+            <div class="runs-list" id="runsList"></div>
+          </aside>
+
+          <div class="run-detail" id="runDetail">
+            <div class="empty-state">
+              <div class="empty-icon">🎬</div>
+              <h3>尚未选中或暂无待审作品</h3>
+              <p>直接把本地 MP4 视频<strong>拖拽进本窗口任意位置</strong>即可秒速入队，或点击下方生成 3 秒 1080p 有声样片立刻体验真机遮罩、花字封面与混音。</p>
+              <button class="btn btn-primary" id="btnEmptyGenerateDemo">🎬 立即生成 3 秒有声演练样片</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 拖入导入 · 打包与 AI 派发台 ==================== -->
+      <section class="tab-panel" id="tab-workbench">
+        <div class="workbench-grid">
+          <!-- 左列：本地视频拖拽/浏览导入、一键配乐与花字打包 -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>🧪 拖拽/选择本地视频 · 一键配乐与花字双封面打包</h2>
+                <p class="card-desc">支持直接把 MP4/MOV 拖进窗口，秒测真实响度；无声视频可选内置 4 首免版权曲风秒级混音并生成带花字的双封面。</p>
+              </div>
+            </div>
+
+            <div class="drop-zone" id="wbDropZone">
+              <div class="drop-zone-icon">⬇️</div>
+              <div class="drop-zone-text">将本地视频（MP4 / MOV / MKV）直接拖到这里，或点击右侧「浏览选择」</div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+              <div class="form-row">
+                <label for="wbVideoPath">待检查视频路径（必填）</label>
+                <div class="input-with-btn">
+                  <input type="text" id="wbVideoPath" placeholder="拖入视频自动填入，或手动粘贴绝对路径…" />
+                  <button class="btn btn-secondary" id="btnPickVideo">浏览视频…</button>
+                </div>
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row">
+                  <label for="wbCoverPath">自定义封面底图（可选，留空自动抽帧）</label>
+                  <div class="input-with-btn">
+                    <input type="text" id="wbCoverPath" placeholder="留空自动抽取明亮高光帧" />
+                    <button class="btn btn-secondary" id="btnPickCover">选图…</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label for="wbBgmPreset">可选自动配乐（免开剪映，秒级救活无声片）</label>
+                  <select id="wbBgmPreset">
+                    <option value="">不额外混音（保留视频原声）</option>
+                    <option value="cyber_neon">赛博霓虹夜雨 · Synthwave</option>
+                    <option value="healing_piano">深夜治愈微光 · Lo-Fi Ambient</option>
+                    <option value="upbeat_tech">科技节奏律动 · Electro Pulse</option>
+                    <option value="epic_cinematic">史诗大片弦音 · Cinematic Rise</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-cols-3">
+                <div class="form-row">
+                  <label for="wbCoverStyle">爆款双封面花字模板</label>
+                  <select id="wbCoverStyle">
+                    <option value="none">纯享原画（无花字）</option>
+                    <option value="cyber">霓虹赛博 · 青粉发光</option>
+                    <option value="gold">黑金大片 · 醒目爆款</option>
+                    <option value="cinema">电影独白 · 胶片质感</option>
+                    <option value="warm">治愈贴纸 · 奶油圆角</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="wbCoverTitle">封面大字主标题（可选）</label>
+                  <input type="text" id="wbCoverTitle" placeholder="开启花字时压印在双封面安全区" />
+                </div>
+                <div class="form-row">
+                  <label for="wbCoverSec">指定抽帧秒数（可选）</label>
+                  <input type="number" step="0.1" min="0" id="wbCoverSec" placeholder="自动（55% 处）" />
+                </div>
+              </div>
+
+              <div class="form-cols-3">
+                <div class="form-row">
+                  <label for="wbTitle">作品标题（≤30 字）</label>
+                  <input type="text" id="wbTitle" maxlength="40" placeholder="例如：凌晨四点的代码光影" />
+                </div>
+                <div class="form-row">
+                  <label for="wbMaxMib">上传体积上限（MiB）</label>
+                  <input type="number" step="0.5" min="1" max="49" id="wbMaxMib" value="45" />
+                </div>
+                <div class="form-row">
+                  <label for="wbSilenceDb">静音门禁阈值（dB）</label>
+                  <input type="number" step="1" max="-10" min="-80" id="wbSilenceDb" value="-45" />
+                </div>
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row">
+                  <label for="wbCaption">作品简介正文（不与标题重复）</label>
+                  <input type="text" id="wbCaption" placeholder="补充画面情绪或互动提问" />
+                </div>
+                <div class="form-row">
+                  <label for="wbTags">话题标签（空格分隔，3~5 个）</label>
+                  <input type="text" id="wbTags" value="AIGC 视觉艺术 vibecoding" />
+                </div>
+              </div>
+
+              <div class="action-row">
+                <button class="btn btn-secondary" id="btnRunInspect">🔍 仅做音画秒级体检</button>
+                <button class="btn btn-primary" id="btnRunPrepare">📦 生成压制上传包 + 双封面并进入审片台</button>
+              </div>
+            </div>
+
+            <div class="inspect-result-box" id="wbResultBox">
+              <div class="muted-tip">拖入或选择视频后点击上方按钮，即可实时查看音画分贝仪表盘或一键生成可编辑发布包。</div>
+            </div>
+          </div>
+
+          <!-- 右列：AI 智能体操控指令生成器 -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>⚡ AI 智能体 `/douyin-autopilot` 调度指令生成器</h2>
+                <p class="card-desc">自由切换「做好停在工作台让我审批」或「全自动公开直发」，支持内置曲库与花字参数一键生成。</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-row">
+                <label for="cmdTopic">创作主题 / 作品背景说明</label>
+                <input type="text" id="cmdTopic" value="雨夜像素便利店的404号霓虹猫" />
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row">
+                  <label for="cmdMusicMode">配乐引擎模式</label>
+                  <select id="cmdMusicMode">
+                    <option value="auto" selected>auto（极速智能：有音直发 / 无声 0.5s 免版权混音，零打扰）</option>
+                    <option value="builtin">builtin（强制内置 4 首免版权立体声曲库秒级混音）</option>
+                    <option value="jianying_draft">jianying_draft（0.1s 直写剪映多轨草稿箱，免点鼠标）</option>
+                    <option value="jianying">jianying（调剪映专业版搜商业热歌并导出）</option>
+                    <option value="keep_original">keep_original（保留成片自带原声）</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="cmdBgmPreset">内置曲风预设（builtin/auto 兜底）</label>
+                  <select id="cmdBgmPreset">
+                    <option value="">自动 / 不指定</option>
+                    <option value="cyber_neon">赛博霓虹夜雨 · Synthwave</option>
+                    <option value="healing_piano">深夜治愈微光 · Lo-Fi Ambient</option>
+                    <option value="upbeat_tech">科技节奏律动 · Electro Pulse</option>
+                    <option value="epic_cinematic">史诗大片弦音 · Cinematic Rise</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-cols-3">
+                <div class="form-row">
+                  <label for="cmdMusicQuery">剪映商业热歌（可选）</label>
+                  <input type="text" id="cmdMusicQuery" placeholder="如：Always Online 林俊杰" />
+                </div>
+                <div class="form-row">
+                  <label for="cmdAccount">目标核验抖音昵称</label>
+                  <input type="text" id="cmdAccount" value="MyCreator" placeholder="填写你的抖音创作者昵称" />
+                </div>
+                <div class="form-row">
+                  <label for="cmdVisibility">发布可见性</label>
+                  <select id="cmdVisibility">
+                    <option value="public" selected>public（公开直发）</option>
+                    <option value="private">private（仅自己可见）</option>
+                    <option value="friends">friends（好友可见）</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-cols-3">
+                <div class="form-row">
+                  <label for="cmdAspect">新创作画幅</label>
+                  <select id="cmdAspect">
+                    <option value="9:16" selected>9:16 竖屏 (1080×1920)</option>
+                    <option value="16:9">16:9 横屏 (1920×1080)</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="cmdDuration">新创作时长（秒）</label>
+                  <input type="number" min="5" max="300" id="cmdDuration" value="20" />
+                </div>
+                <div class="form-row">
+                  <label for="cmdCoverStyle">自动封面花字</label>
+                  <select id="cmdCoverStyle">
+                    <option value="none">无花字（纯原画）</option>
+                    <option value="cyber">霓虹赛博</option>
+                    <option value="gold">黑金大片</option>
+                    <option value="cinema">电影独白</option>
+                    <option value="warm">治愈贴纸</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row">
+                  <label for="cmdDirectorStyle">大师级导演流派（`cinematic-director-craft`）</label>
+                  <select id="cmdDirectorStyle">
+                    <option value="auto" selected>auto（按曲风自动匹配并隔日防疲劳轮换）</option>
+                    <option value="shinkai_makoto">新海诚 · 光影诗意留白</option>
+                    <option value="wong_kar_wai">王家卫 · 抽帧残影胶片梦境</option>
+                    <option value="nolan_imax">诺兰 IMAX · 冷钢重拍推镜</option>
+                    <option value="kurosawa_epic">黑泽明 · 东方水墨风雪史诗</option>
+                    <option value="hitchcock_vertigo">希区柯克 · 心理拉伸悬疑</option>
+                    <option value="wes_anderson">韦斯·安德森 · 对称复古暖片</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="cmdBespokeWorld">专属像素世界观（v7.0 一歌一世界）</label>
+                  <select id="cmdBespokeWorld">
+                    <option value="auto" selected>auto（按歌词与情绪定制专属空间透视并防撞景）</option>
+                    <option value="subway_empty_seat">深夜地铁车厢 · 空座位内景</option>
+                    <option value="seaside_highway_ride">海岸公路 · 破晓骑行长卷</option>
+                    <option value="classroom_summer_window">午后课桌窗边 · 风吹白帘</option>
+                    <option value="rooftop_city_dawn">深夜天台 · 城市灯海与黎明</option>
+                    <option value="midnight_convenience_rain">零点街角便利店 · 雨巷斑马线</option>
+                    <option value="snow_pavilion">江南雪夜红梅水榭 · 东方宿命长卷</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row checkbox-align">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cmdArtisanRestraint" checked />
+                    <span>开启真人留白美学（去声波条/报幕/工程黑话）</span>
+                  </label>
+                </div>
+                <div class="form-row checkbox-align">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cmdRequireApproval" />
+                    <span>做好后先停在桌面台待我审批（`require_approval`）</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-cols-2">
+                <div class="form-row checkbox-align">
+                  <label class="checkbox-label">
+                    <input type="checkbox" id="cmdDryRun" />
+                    <span>开启 `dry_run`（仅演练不发线上）</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>斜杠快捷指令（粘贴给 Antigravity 执行）</span>
+                  <button class="btn-link" id="btnCopySlashCmd">📋 复制指令</button>
+                </div>
+                <pre id="slashCmdPreview"></pre>
+              </div>
+
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>run_workflow Args JSON</span>
+                  <button class="btn-link" id="btnCopyArgsJson">📋 复制 JSON</button>
+                </div>
+                <pre id="argsJsonPreview"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 抖音账号与已发作品 ==================== -->
+      <section class="tab-panel" id="tab-douyin">
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-header">
+            <div>
+              <h2>📡 v4.0 创作者后台全量线上作品雷达与闭环管家</h2>
+              <p class="card-desc">直连专属创作者会话采集全部线上作品（含<strong>私密作品、发布时间、完播率与 2 秒跳出率</strong>），支持一键私密转公开或安全清理旧私密测试稿（默认硬锁禁止删除公开作品）。</p>
+            </div>
+            <button class="btn btn-primary" id="btnLoadCreatorWorks">📡 刷新创作者后台全量作品</button>
+          </div>
+          <div id="creatorWorksRadarBox" class="auth-banner">点击右上角按钮即可 3 秒采集创作者后台最新作品清单（含私密状态与完播率）。</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>📊 抖音开放平台授权状态与公开作品概览</h2>
+              <p class="card-desc">直连本机官方 `douyin-open-cli` 脱敏拉取公开互动表现，发片后随时复核上线情况与互动反馈。</p>
+            </div>
+            <button class="btn btn-secondary" id="btnRefreshDouyin">🔄 刷新开放接口数据</button>
+          </div>
+
+          <div id="douyinAuthBanner" class="auth-banner">正在查询官方开放接口状态…</div>
+          <div id="douyinNotice" class="notice-banner hidden"></div>
+          <div id="douyinVideoGrid" class="douyin-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 环境自检与门禁测试 ==================== -->
+      <section class="tab-panel" id="tab-system">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>🛠️ 本地工作流 10 项核心链路与双擎剪辑 MCP 实时体检</h2>
+              <p class="card-desc">逐项核验 Python 3.12 / Pillow / NumPy、FFmpeg 秒级混剪、剪映草稿直写 MCP (pyJianYingDraft)、`autopilot_cli.py` 与全局技能。</p>
+            </div>
+            <button class="btn btn-secondary" id="btnRecheckSystem">🔄 重新检测环境</button>
+          </div>
+          <div id="systemCheckGrid" class="system-grid"></div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header">
+            <div>
+              <h2>✅ 底层核心门禁一键真实行为自测（test_pipeline.py）</h2>
+              <p class="card-desc">真实运行 4 项行为测试：无音轨/全静音双拦截、超体积自动码率压制、16:9 &amp; 9:16 双封面精准裁切、HTML5 Canvas 逐帧渲染（全程本地，绝不触碰线上账号）。</p>
+            </div>
+            <button class="btn btn-primary" id="btnRunSelfTests">▶ 运行 4 项行为自测</button>
+          </div>
+          <pre class="terminal-log" id="selfTestOutput">点击右上角「运行 4 项行为自测」开始执行完整行为回归检查…</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 全窗口拖拽导入遮罩层 -->
+  <div class="drag-overlay hidden" id="globalDragOverlay">
+    <div class="drag-overlay-box">
+      <div class="drag-overlay-icon">🎬</div>
+      <h3>松开鼠标，立即导入至抖音工作台</h3>
+      <p>支持 MP4 / MOV / MKV 视频（自动进入体检打包）、JPG / PNG 封面底图与 MP3 / WAV 背景音乐</p>
+    </div>
+  </div>
+
+  <!-- 图片放大灯箱 -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <span id="lightboxCaption">封面预览</span>
+        <button class="btn btn-secondary" id="btnCloseLightbox">关闭 (Esc)</button>
+      </div>
+      <img id="lightboxImg" src="" alt="放大预览" />
+    </div>
+  </div>
+
+  <!-- 全局轻提示 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
