@@ -425,6 +425,7 @@ def cmd_vibe_cinema(args: argparse.Namespace) -> int:
         bayer_dither=float(args.bayer_dither),
         enable_multishot=not bool(args.no_multishot),
         aspect_ratio=str(args.aspect_ratio or "16:9"),
+        lyric_style=str(args.lyric_style or "auto"),
     )
     return _emit(res, code=0 if res.get("ok") else 1)
 
@@ -586,6 +587,7 @@ def cmd_preview_grid(args: argparse.Namespace) -> int:
         lyrics=lyrics_data,
         duration_sec=args.duration,
         aspect_ratio=args.aspect_ratio,
+        lyric_style=args.lyric_style,
         cols=args.cols,
         poster_png=args.poster,
         poster_timestamp_sec=args.poster_ts,
@@ -852,6 +854,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_vc.add_argument("--custom-scene-js", default="", help="v7.0 单曲定制 JS 场景模块路径（热插拔零复用）")
     p_vc.add_argument("--aspect-ratio", default="16:9", choices=["16:9", "9:16"], help="输出画幅比例：默认 16:9 电影横屏 (1920×1080)，兼容 9:16 (1080×1920)")
+    p_vc.add_argument(
+        "--lyric-style",
+        default="auto",
+        choices=["auto", "stardew_rpg_box", "torn_paper_cards", "kinetic_serif_glow", "cinema_minimal_serif"],
+        help="Diegetic 叙事歌词装置样式（星露谷像素框 / 撕纸字卡 / 动能衬线光 / 极简电影衬线）",
+    )
     p_vc.add_argument("--bayer-dither", type=float, default=0.24, help="v8.0 GPU 4x4 Bayer 有序像素抖动强度 (0.0~0.65)")
     p_vc.add_argument("--no-multishot", action="store_true", help="关闭 v8.0 多景别切镜与微距特写总谱")
     p_vc.add_argument("--mood-hint", default="", help="情绪/曲风提示词（用于自动路由）")
@@ -1004,6 +1012,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_pg.add_argument("--lyrics-json", default="", help="可选歌词 JSON 文件路径")
     p_pg.add_argument("--duration", type=float, default=60.0)
     p_pg.add_argument("--aspect-ratio", default="16:9", choices=["16:9", "9:16"])
+    p_pg.add_argument(
+        "--lyric-style",
+        default="auto",
+        choices=["auto", "stardew_rpg_box", "torn_paper_cards", "kinetic_serif_glow", "cinema_minimal_serif"],
+    )
     p_pg.add_argument("--cols", type=int, default=4)
     p_pg.add_argument("--poster", default="", help="可选顺带输出纯净封面 PNG 路径")
     p_pg.add_argument("--poster-ts", type=float, default=None, help="可选纯净封面抽取秒数")

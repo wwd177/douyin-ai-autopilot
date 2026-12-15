@@ -2426,6 +2426,7 @@ def plan_song_creative_bible(
     bayer_dither: float = 0.24,
     enable_multishot: bool = True,
     aspect_ratio: str = "16:9",
+    lyric_style: str = "auto",
 ) -> Dict[str, Any]:
     """Studio v8.0 一歌一世界创意圣经 + 多景别总谱规划器。"""
     return build_song_creative_bible(
@@ -2441,6 +2442,7 @@ def plan_song_creative_bible(
         bayer_dither=float(bayer_dither),
         enable_multishot=bool(enable_multishot),
         aspect_ratio=str(aspect_ratio or "16:9"),
+        lyric_style=str(lyric_style or "auto"),
     )
 
 
@@ -2687,6 +2689,7 @@ def create_vibe_cinema_mv_run(
     bayer_dither: float = 0.24,
     enable_multishot: bool = True,
     aspect_ratio: str = "16:9",
+    lyric_style: str = "auto",
 ) -> Dict[str, Any]:
     """
     Studio v7.0 一歌一世界电影级多引擎 Vibe Coding MV 一键出片 + 封面双轨打包入队。
@@ -2731,6 +2734,7 @@ def create_vibe_cinema_mv_run(
         bayer_dither=float(bayer_dither),
         enable_multishot=bool(enable_multishot),
         aspect_ratio=str(aspect_ratio or "16:9"),
+        lyric_style=str(lyric_style or "auto"),
     )
 
     result: Dict[str, Any] = {
@@ -2881,6 +2885,7 @@ def render_vibe_preview_grid(
     lyrics: Optional[List[Dict[str, Any]]] = None,
     duration_sec: float = 60.0,
     aspect_ratio: str = "16:9",
+    lyric_style: str = "auto",
     cols: int = 4,
     poster_png: str = "",
     poster_timestamp_sec: Optional[float] = None,
@@ -2903,6 +2908,7 @@ def render_vibe_preview_grid(
         narrative_arc=narrative_arc,
         custom_scene_js=Path(custom_scene_js) if str(custom_scene_js or "").strip() else None,
         aspect_ratio=aspect_ratio,
+        lyric_style=str(lyric_style or "auto"),
         cols=cols,
         poster_png=Path(poster_png) if str(poster_png or "").strip() else None,
         poster_timestamp_sec=poster_timestamp_sec,

@@ -623,6 +623,7 @@ def render_engine_preview_frame(
     bayer_dither: float = 0.24,
     enable_multishot: bool = True,
     aspect_ratio: str = DEFAULT_ASPECT_RATIO,
+    lyric_style: str = "auto",
 ) -> Dict[str, Any]:
     """渲染单帧电影画面 PNG（默认 16:9 1920×1080，兼容 9:16 1080×1920；支持 v8.0 多景别总谱、微距特写与单曲 JS 热插拔）。"""
     from playwright.sync_api import sync_playwright
@@ -707,6 +708,7 @@ def render_engine_preview_frame(
                     "artistSubtitle": f"{artist} · {VIBE_ENGINES[engine]['name']}",
                     "posterMode": bool(poster_mode),
                     "artisanRestraint": bool(artisan_restraint),
+                    "lyricStyle": str(lyric_style or "auto"),
                     "showIntro": not bool(poster_mode),
                     "lyrics": lyrics or build_default_lyrics(song_title, artist, dur, engine),
                     "directorConfig": dir_webgl_cfg,
@@ -768,6 +770,7 @@ def render_preview_contact_grid(
     bayer_dither: float = 0.24,
     enable_multishot: bool = True,
     aspect_ratio: str = DEFAULT_ASPECT_RATIO,
+    lyric_style: str = "auto",
     cols: int = 4,
     poster_png: Optional[Path] = None,
     poster_timestamp_sec: Optional[float] = None,
@@ -874,6 +877,7 @@ def render_preview_contact_grid(
                     "artistSubtitle": f"{artist} · {VIBE_ENGINES[engine]['name']}",
                     "posterMode": False,
                     "artisanRestraint": bool(artisan_restraint),
+                    "lyricStyle": str(lyric_style or "auto"),
                     "showIntro": True,
                     "lyrics": lyrics or build_default_lyrics(song_title, artist, dur, engine),
                     "directorConfig": dir_webgl_cfg,
@@ -1004,6 +1008,7 @@ def render_vibe_cinema_mv(
     enable_multishot: bool = True,
     save_portfolio: bool = True,
     aspect_ratio: str = DEFAULT_ASPECT_RATIO,
+    lyric_style: str = "auto",
 ) -> Dict[str, Any]:
     """
     端到端渲染电影级多引擎 WebGL2 Vibe Coding MV 成片 + 纯净大师封面（默认 16:9 1920×1080，兼容 9:16 1080×1920）。
@@ -1302,6 +1307,7 @@ def render_vibe_cinema_mv(
                     "artistSubtitle": f"{artist or '原唱'} · {route['engine_name']}",
                     "posterMode": False,
                     "artisanRestraint": bool(artisan_restraint),
+                    "lyricStyle": str(lyric_style or "auto"),
                     "showIntro": bool(show_intro),
                     "lyrics": final_lyrics,
                     "directorConfig": dir_webgl_cfg,

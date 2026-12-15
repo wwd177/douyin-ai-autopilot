@@ -278,6 +278,7 @@ def craft_human_douyin_copy(
     persona: str = "auto",
     seed: Optional[int] = None,
     include_vibecoding_tag: bool = True,
+    code_craft_hook: bool = False,
 ) -> Dict[str, Any]:
     """
     像真实独立动画/像素创作者一样起草极简、克制、不剧透、带呼吸留白的抖音标题、简介、话题与封面方案。
@@ -464,6 +465,18 @@ def craft_human_douyin_copy(
 
     candidates = bank.get(chosen_persona) or bank["poetic_restraint"]
     title, caption = candidates[h_int % len(candidates)]
+    if code_craft_hook:
+        # 抖音 50万~63万赞拉片实证：用克制大白话点明“非视频生成模型、每一帧都是代码画出来的”反差钩子，
+        # 不暴露任何内部版本号与工程黑话，同时最大化自然转发率（总字数仍严控 <= 68 字）。
+        hook_variants = (
+            "没有用视频生成模型，每一帧都是写代码画出来的。",
+            "不是视频模型生成的，所有画面都是一行行代码画出来的。",
+        )
+        hook_line = hook_variants[h_int % len(hook_variants)]
+        if len(caption) + len(hook_line) <= 70:
+            caption = f"{caption}{hook_line}"
+        else:
+            caption = hook_line
 
     # 3~4 个自然克制标签，绝不堆砌广告/技术词
     tags: List[str] = []

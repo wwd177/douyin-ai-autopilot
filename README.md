@@ -14,7 +14,8 @@
 ### 1. 原生 16:9 WebGL2 像素电影引擎与共享无缝转场库
 - **离线 WebGL2 多引擎架构（[vendor/webgl_studio/](vendor/webgl_studio/)）**：内置 `hd2d_pixel_story`（HD-2D 像素剧场 + GPU 4×4 Bayer 有序抖动 + 实时 Bloom/色散/电影暗角）、`chladni_cosmic`（3D 克拉尼声波粒子）、`cyber_fisheye_3d`（屏摄鱼眼与摩尔纹）与 `vinyl_tyndall_cinema`（复古黑胶与丁达尔上色揭示）。
 - **单曲定制零复用热插拔（[songs/](songs/)）**：通过 `--custom-scene-js` 为每首歌挂载独立剧情与镜头语言，支持 `1920×1080`（逻辑 `640×360`）原生宽屏与 `1080×1920` 竖屏兼容，内含 4 部实战参考脚本（《跳楼机》《中间人》《把回忆拼好给你》《东京不太热》）。
-- **共享物理无缝转场库（[cinema_transitions.js](vendor/webgl_studio/cinema_transitions.js)）**：封装 6 种离屏双缓冲无缝转场（`whip_pan` 高速甩镜、`train_wipe` 实体电车扫屏、`iris_zoom` 虹膜穿屏、`glitch_slice` 赛博切片、`diagonal_blade` 日漫光刃斜切、`dissolve_glow` 暖金叠化）、安全颜色插值 `lerpHex` / `drawGrad` 及 0.0s 开局强钩子运镜 `applyOpeningHookCamera`。
+- **共享物理无缝转场与概念分屏库（[cinema_transitions.js](vendor/webgl_studio/cinema_transitions.js)）**：封装 6 种离屏双缓冲无缝转场（`whip_pan` / `train_wipe` / `iris_zoom` / `glitch_slice` / `diagonal_blade` / `dissolve_glow`），以及 **4 大高阶电影视觉装置**——锯齿状拼图昼夜分屏（`drawPuzzleSplit`）、手绘椭圆木镜景深叠化（`drawMirrorDissolve`）、前奏局部小画框→副歌全屏破框（`drawFrameExpand`）与轻透源码浪漫叠影（`drawCodeGhostOverlay`）。
+- **触感材质、大表情特写与 Diegetic 歌词引擎（[tactile_surfaces.js](vendor/webgl_studio/tactile_surfaces.js) & [AESTHETIC_PLAYBOOK.md](docs/AESTHETIC_PLAYBOOK.md)）**：内置 16-bit 显式棋盘网点渐变、4 套离线程序化纸纹肌理（牛皮纸 / 蜡笔颗粒 / 点阵手账纸 / 水彩棉纸）、手工白边剪纸投影包装器（`drawPaperCutout`）、4~6fps 手绘煮线微颤、占屏 70% 含泪微笑面部大特写（`drawPortraitCloseup`）、第一人称桌面折纸星 POV 开局（`drawHandsPOV`）与 **4 套画面内嵌 Diegetic 歌词装置**（`stardew_rpg_box` / `torn_paper_cards` / `kinetic_serif_glow` / `cinema_minimal_serif`）。
 - **一歌一世界与导演语法（[director_craft.py](scripts/director_craft.py) / [music_structure_analyzer.py](scripts/music_structure_analyzer.py)）**：结合 Foote 自相似矩阵音乐结构分割、6 套电影大师色彩分级与运镜预设、以及 R4 防狂震拍点护栏。
 
 ### 2. 全曲防削波音频母带 + 节拍分析 + 单会话多镜审片网格
@@ -201,7 +202,8 @@ python tests/test_growth_and_decoupling.py
 | `scripts/multi_platform_export.py` | 16:9 平台无关多平台（B 站 / 抖音 / 小红书）交付打包器 |
 | `scripts/douyin_publisher.py` | 独立隔离配置目录（`data/creator_profile/`）的创作者中心辅助发布器 |
 | `scripts/mcp_server.py` | 25 工具原生 MCP Server（支持模块热重载） |
-| `vendor/webgl_studio/` | HD-2D 像素引擎、3D 多引擎、6 套电影世界与 `cinema_transitions.js` 转场标准库 |
+| `vendor/webgl_studio/` | HD-2D 像素引擎、3D 多引擎、6 套电影世界、`cinema_transitions.js` 转场分屏库与 `tactile_surfaces.js` 触感材质/特写原语库 |
+| `docs/AESTHETIC_PLAYBOOK.md` | 4 大纯代码视觉流派与 6 条画面高级感实战审美圣经 |
 | `songs/` | 单曲定制像素微电影示例脚本库 |
 | `desktop_app/` | 本地回环桌面检查台（Python HTTP 服务 + 前端 UI + Windows C# 启动器源码） |
 | `tests/` | 18 套真实行为回归测试套件 |
