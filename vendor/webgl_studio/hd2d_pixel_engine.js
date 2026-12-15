@@ -25,9 +25,13 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { hasBespokeWorld, renderBespokeWorld } from "./bespoke_worlds.js";
 import { hasCloseupShot, renderCloseupShot } from "./cinematic_shots.js";
 import * as CinemaTransitions from "./cinema_transitions.js";
+import * as TactileSurfaces from "./tactile_surfaces.js";
 
 if (typeof window !== "undefined" && !window.CinemaTransitions) {
   window.CinemaTransitions = CinemaTransitions;
+}
+if (typeof window !== "undefined" && !window.TactileSurfaces) {
+  window.TactileSurfaces = TactileSurfaces;
 }
 
 let OUT_W = 1920;
@@ -2331,8 +2335,10 @@ function drawForegroundArtAndLyrics(ctx, t, duration, audio, config, cam, fgPart
   const artisan = config.artisanRestraint !== false;
   const isLandscape = OUT_W > OUT_H;
 
-  // 电影宽银幕上下黑边开合呼吸（16:9 与 9:16 自适应比例）
-  const barH = Math.round(cam.letterbox * (isLandscape ? OUT_H * 0.055 : 76));
+  // 电影宽银幕上下黑边开合呼吸（16:9 与 9:16 自适应比例；启用 Diegetic 全屏流派或 noLetterbox 时自动释放 100% 全屏画卷）
+  const activeLyricStyle = String(config.lyricStyle || "auto").trim().toLowerCase();
+  const suppressLetterbox = Boolean(config.noLetterbox) || (activeLyricStyle !== "auto" && activeLyricStyle !== "");
+  const barH = suppressLetterbox ? 0 : Math.round(cam.letterbox * (isLandscape ? OUT_H * 0.055 : 76));
   if (barH > 1) {
     ctx.fillStyle = "rgba(3, 5, 12, 0.94)";
     ctx.fillRect(0, 0, OUT_W, barH);
@@ -2485,8 +2491,9 @@ function drawForegroundArtAndLyrics(ctx, t, duration, audio, config, cam, fgPart
     ctx.restore();
   }
 
-  // 同步歌词：instantHook 模式下 0.0s 起即刻出词，绝不吞掉第 0.2s 黄金副歌第一句！
-  const inVisualSilence = artisan && !instantHook && (
+  // 同步歌词：支持 4 套 Diegetic 叙事歌词装置 (stardew_rpg_box / torn_paper_cards / kinetic_serif_glow / cinema_minimal_serif)
+  const useCustomLyricStyle = activeLyricStyle !== "auto" && activeLyricStyle !== "";
+  const inVisualSilence = artisan && !instantHook && !useCustomLyricStyle && (
     t < 1.65
     || (cam.act === 6 && cam.actU > 0.52)
     || (cam.act === 7 && cam.actU < 0.28)
@@ -2503,18 +2510,143 @@ function drawForegroundArtAndLyrics(ctx, t, duration, audio, config, cam, fgPart
     }
   }
   if (active) {
-    const localIn = easeOutQuint(clamp((t - active.start) / 0.38, 0, 1));
-    const localOut = 1.0 - smoothstep(active.end - 0.32, active.end, t);
+    const localIn = easeOutQuint(clamp((t - active.start) / 0.36, 0, 1));
+    const localOut = 1.0 - smoothstep(active.end - 0.30, active.end, t);
     const alpha = localIn * localOut;
     if (alpha > 0.01) {
-      const slideY = (1.0 - localIn) * (artisan ? 8 : 18);
+      const txt = String(active.line1 || active.text || "").trim();
+      const lStyle = String(active.style || activeLyricStyle || "auto").trim().toLowerCase();
+      const slideY = (1.0 - localIn) * (artisan ? 8 : 16);
       ctx.save();
-      ctx.globalAlpha = alpha * (artisan ? 0.90 : 1.0);
+      ctx.globalAlpha = alpha * (lStyle === "auto" && artisan ? 0.90 : 0.98);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const txt = active.line1 || active.text || "";
-      if (artisan) {
-        // 无黑框胶囊、极简克制院线电影字幕（横竖屏自适应安全高度与字号）
+
+      if (lStyle === "stardew_rpg_box") {
+        // 装置 1：《星露谷》木纹金边羊皮纸 RPG 像素对话框（对标 87.8 万赞《麦恩莉》）
+        const fontSize = isLandscape ? (txt.length > 16 ? 38 : 46) : (txt.length > 14 ? 36 : 44);
+        ctx.font = `700 ${fontSize}px "Microsoft YaHei UI", "SimHei", sans-serif`;
+        const tw = ctx.measureText(txt).width;
+        const boxW = Math.min(OUT_W - 140, Math.max(460, tw + 136));
+        const boxH = isLandscape ? 104 : 112;
+        const bx = Math.round((OUT_W - boxW) / 2);
+        const by = Math.round((isLandscape ? OUT_H * 0.855 : 1580) - boxH / 2 + slideY);
+
+        // 立体落影
+        ctx.fillStyle = "rgba(20, 12, 6, 0.42)";
+        ctx.fillRect(bx + 8, by + 10, boxW, boxH);
+        // 深棕木纹外框 -> 焦糖金中框 -> 暖米羊皮纸内底
+        ctx.fillStyle = "#5c3317";
+        ctx.fillRect(bx - 6, by - 6, boxW + 12, boxH + 12);
+        ctx.fillStyle = "#c97a2b";
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.fillStyle = "#eab676";
+        ctx.fillRect(bx + 5, by + 5, boxW - 10, boxH - 10);
+        ctx.fillStyle = "#faebd0";
+        ctx.fillRect(bx + 10, by + 10, boxW - 20, boxH - 20);
+        // 底部暖影立体折边与四角金属像素钉
+        ctx.fillStyle = "#e8cfa6";
+        ctx.fillRect(bx + 10, by + boxH - 18, boxW - 20, 8);
+        for (const [rx, ry] of [[bx + 14, by + 14], [bx + boxW - 22, by + 14], [bx + 14, by + boxH - 22], [bx + boxW - 22, by + boxH - 22]]) {
+          ctx.fillStyle = "#b45309";
+          ctx.fillRect(rx, ry, 8, 8);
+        }
+        // 左侧粉色像素音符 ♪
+        ctx.fillStyle = "#f472b6";
+        ctx.font = `900 ${Math.round(fontSize * 0.92)}px "Microsoft YaHei UI", sans-serif`;
+        ctx.fillText("♪", bx + 44, by + boxH / 2 + 2);
+        // 深褐清晰歌词正文
+        ctx.fillStyle = "#3b2314";
+        ctx.font = `700 ${fontSize}px "Microsoft YaHei UI", "SimHei", sans-serif`;
+        ctx.fillText(txt, bx + boxW / 2 + 12, by + boxH / 2 + 2);
+      } else if (lStyle === "torn_paper_cards") {
+        // 装置 2：手工牛皮撕纸方块字卡（对标 52.2 万赞《把回忆拼好给你》，含 '|' 时自动左右分屏贴字如 '时|差'）
+        const drawCard = (label, cx, cy, cardSize, rotRad, isDarkSide) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rotRad);
+          ctx.shadowColor = "rgba(15, 23, 42, 0.34)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetX = 3;
+          ctx.shadowOffsetY = 5;
+          ctx.fillStyle = isDarkSide ? "rgba(30, 41, 59, 0.76)" : "#f3e2bc";
+          ctx.fillRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize);
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = isDarkSide ? "rgba(226, 232, 240, 0.58)" : "#d6be8c";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-cardSize / 2, -cardSize / 2, cardSize, cardSize);
+          ctx.fillStyle = isDarkSide ? "#f8fafc" : "#292118";
+          ctx.font = `700 ${Math.round(cardSize * 0.56)}px "KaiTi", "STKaiti", "SimSun", serif`;
+          ctx.fillText(label, 0, 2);
+          ctx.restore();
+        };
+
+        if (txt.includes("|")) {
+          const [leftPart, rightPart] = txt.split("|", 2).map((s) => s.trim());
+          const cy = Math.round(OUT_H * (active.yRatio != null ? active.yRatio : 0.24) + slideY);
+          const sz = isLandscape ? 92 : 84;
+          if (leftPart) drawCard(leftPart, Math.round(OUT_W * 0.24), cy, sz, -0.04, false);
+          if (rightPart) drawCard(rightPart, Math.round(OUT_W * 0.74), cy, sz, 0.04, true);
+        } else {
+          const chars = Array.from(txt).slice(0, 12);
+          const sz = isLandscape ? (chars.length > 8 ? 62 : 76) : 64;
+          const gap = 8;
+          const totalW = chars.length * sz + Math.max(0, chars.length - 1) * gap;
+          const startX = (OUT_W - totalW) / 2 + sz / 2;
+          const cy = Math.round(OUT_H * (active.yRatio != null ? active.yRatio : 0.84) + slideY);
+          for (let i = 0; i < chars.length; i++) {
+            const tilt = ((i % 3) - 1) * 0.045;
+            const yOff = (i % 2 === 0 ? -3 : 4);
+            drawCard(chars[i], startX + i * (sz + gap), cy + yOff, sz, tilt, false);
+          }
+        }
+      } else if (lStyle === "kinetic_serif_glow") {
+        // 装置 3：主副字号剧烈落差 + 白色辉光动能衬线排版（对标 8.1 万赞 Web 动能歌词）
+        const chars = Array.from(txt);
+        const cy = Math.round(OUT_H * (active.yRatio != null ? active.yRatio : 0.56) + slideY);
+        const bigSz = isLandscape ? 104 : 84;
+        const smallSz = isLandscape ? 54 : 46;
+        const bigIndices = new Set([0]);
+        if (chars.length >= 6) bigIndices.add(Math.floor(chars.length * 0.62));
+        const metrics = chars.map((ch, idx) => {
+          const sz = bigIndices.has(idx) ? bigSz : smallSz;
+          ctx.font = `700 ${sz}px "SimSun", "STSong", "Noto Serif SC", serif`;
+          return { ch, sz, w: ctx.measureText(ch).width + (bigIndices.has(idx) ? 8 : 3) };
+        });
+        const totalW = metrics.reduce((acc, m) => acc + m.w, 0);
+        let curX = (OUT_W - totalW) / 2;
+        const popScale = lerp(0.92, 1.0, localIn);
+        ctx.save();
+        ctx.translate(OUT_W / 2, cy);
+        ctx.scale(popScale, popScale);
+        ctx.translate(-OUT_W / 2, -cy);
+        ctx.textAlign = "left";
+        for (let i = 0; i < metrics.length; i++) {
+          const m = metrics[i];
+          const yBias = m.sz === bigSz ? -8 : 10;
+          ctx.font = `700 ${m.sz}px "SimSun", "STSong", "Noto Serif SC", serif`;
+          ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
+          ctx.shadowBlur = m.sz === bigSz ? 28 : 14;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(m.ch, curX, cy + yBias);
+          curX += m.w;
+        }
+        ctx.restore();
+      } else if (lStyle === "cinema_minimal_serif") {
+        // 装置 4：全屏无底框极简细衬线白字 + 细腻深色描边（对标 63.7 万赞《我不难过》）
+        const ly = Math.round((isLandscape ? OUT_H * 0.90 : 1656) + slideY);
+        const fontSize = isLandscape ? (txt.length > 18 ? 38 : 44) : 40;
+        ctx.font = `400 ${fontSize}px "SimSun", "STSong", "Microsoft YaHei UI", serif`;
+        ctx.lineWidth = 4.5;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(18, 22, 34, 0.78)";
+        ctx.strokeText(txt, OUT_W / 2, ly);
+        ctx.shadowColor = "rgba(4, 8, 18, 0.85)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "rgba(255, 252, 245, 0.96)";
+        ctx.fillText(txt, OUT_W / 2, ly);
+      } else if (artisan) {
+        // 默认保留原有极简院线无黑框电影字幕（100% 兼容旧测试与历史作品）
         const ly = (isLandscape ? Math.round(OUT_H * 0.895) : 1656) + slideY;
         const fontSize = isLandscape ? (txt.length > 18 ? 36 : 42) : (txt.length > 16 ? 36 : 42);
         ctx.font = `400 ${fontSize}px "Microsoft YaHei UI", "PingFang SC", sans-serif`;
@@ -2523,7 +2655,6 @@ function drawForegroundArtAndLyrics(ctx, t, duration, audio, config, cam, fgPart
         ctx.shadowOffsetY = 2;
         ctx.fillStyle = "rgba(255, 251, 240, 0.93)";
         ctx.fillText(txt, OUT_W / 2, ly);
-        // 叠加一层极轻边缘暗影增强手机小屏可读性
         ctx.shadowBlur = 6;
         ctx.fillText(txt, OUT_W / 2, ly);
       } else {
@@ -2758,6 +2889,8 @@ class HD2DPixelStoryController {
       world: this.activeWorld,
       narrativeArc: (this.storyScript && this.storyScript.narrativeArc) || "epic_reunion",
       hasCustomScene: Boolean(this.customRenderer),
+      hasTactileSurfaces: true,
+      lyricStyle: String(this.config.lyricStyle || "auto"),
       multishotCount: multishotList.length,
       bayerDither: bayerVal,
       aspectRatio: this.aspectRatio,
@@ -2971,7 +3104,11 @@ class HD2DPixelStoryController {
       }
     }
 
-    this.bloomPass.strength = 0.28 + 0.14 * audio.bass + 0.14 * cam.tyndallBurst + 0.18 * cam.lightLeak;
+    if (typeof cam.bloomStrength === "number") {
+      this.bloomPass.strength = clamp(cam.bloomStrength, 0.0, 1.2);
+    } else {
+      this.bloomPass.strength = 0.28 + 0.14 * audio.bass + 0.14 * cam.tyndallBurst + 0.18 * cam.lightLeak;
+    }
     this.composer.render();
     return { t, duration, audio, cam, posterMode, isBespokePipeline };
   }
